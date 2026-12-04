@@ -1,0 +1,27 @@
+{
+  "name": "To-doo Марии",
+  "identifier": "com.example.todooMarii.source",
+  "website": "https://github.com/mariakozlitina04-png/todo",
+  "apps": [
+    {
+      "name": "To-doo Марии",
+      "bundleIdentifier": "com.example.todooMarii",
+      "developerName": "Личное приложение",
+      "iconURL": "https://raw.githubusercontent.com/mariakozlitina04-png/todo/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60%403x.png",
+      "localizedDescription": "Ежедневник, планирование и дневник продуктивности.",
+      "subtitle": "Планёр и продуктивность",
+      "versions": [
+        {
+          "version": "1.3.0",
+          "date": "2026-12-04T20:47:37Z",
+          "size": 8942322,
+          "downloadURL": "https://github.com/mariakozlitina04-png/todo/releases/download/v1.3.0-ios-1/todoo-marii-unsigned.ipa"
+        }
+      ],
+      "version": "1.3.0",
+      "versionDate": "2026-12-04T20:47:37Z",
+      "size": 8942322,
+      "downloadURL": "https://github.com/mariakozlitina04-png/todo/releases/download/v1.3.0-ios-1/todoo-marii-unsigned.ipa"
+    }
+  ]
+}
