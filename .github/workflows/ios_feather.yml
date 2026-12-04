@@ -1,0 +1,148 @@
+name: Сборка iOS для Feather
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    name: iOS (неподписанный IPA)
+    runs-on: macos-latest
+
+    steps:
+      - name: Получить проект
+        uses: actions/checkout@v4
+
+      - name: Установить Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Установить зависимости
+        run: flutter pub get
+
+      - name: Собрать iOS без сертификата
+        run: flutter build ios --release --no-codesign
+
+      - name: Упаковать IPA и каталог Feather
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d build/ios/iphoneos/Runner.app
+
+          mkdir -p dist/Payload
+          ditto build/ios/iphoneos/Runner.app dist/Payload/Runner.app
+          (cd dist && zip -q -r -y todoo-marii-unsigned.ipa Payload)
+          (cd dist && unzip -t -q todoo-marii-unsigned.ipa)
+
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+          import plistlib
+          import re
+          from urllib.parse import quote
+
+          root = pathlib.Path(".")
+          info_path = root / "dist/Payload/Runner.app/Info.plist"
+          with info_path.open("rb") as f:
+              info = plistlib.load(f)
+
+          bundle_id = info["CFBundleIdentifier"]
+          version = info["CFBundleShortVersionString"]
+          ipa_path = root / "dist/todoo-marii-unsigned.ipa"
+          size = ipa_path.stat().st_size
+          repo = os.environ["GITHUB_REPOSITORY"]
+          default_branch = os.environ["GITHUB_REF_NAME"]
+          run_number = os.environ["GITHUB_RUN_NUMBER"]
+          tag = f"v{version}-ios-{run_number}"
+          stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(
+              timespec="seconds"
+          ).replace("+00:00", "Z")
+          url = (
+              f"https://github.com/{repo}/releases/download/"
+              f"{tag}/todoo-marii-unsigned.ipa"
+          )
+          icon = (
+              f"https://raw.githubusercontent.com/{repo}/"
+              f"{quote(default_branch, safe='')}/"
+              "ios/Runner/Assets.xcassets/AppIcon.appiconset/"
+              "Icon-App-60x60%403x.png"
+          )
+
+          app = {
+              "name": "To-doo Марии",
+              "bundleIdentifier": bundle_id,
+              "developerName": "Личное приложение",
+              "iconURL": icon,
+              "localizedDescription": "Ежедневник, планирование и дневник продуктивности.",
+              "subtitle": "Планёр и продуктивность",
+              "versions": [{
+                  "version": version,
+                  "date": stamp,
+                  "size": size,
+                  "downloadURL": url,
+              }],
+              "version": version,
+              "versionDate": stamp,
+              "size": size,
+              "downloadURL": url,
+          }
+          source = {
+              "name": "To-doo Марии",
+              "identifier": bundle_id + ".source",
+              "website": f"https://github.com/{repo}",
+              "apps": [app],
+          }
+          (root / "dist/source.json").write_text(
+              json.dumps(source, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write(f"RELEASE_TAG={tag}\n")
+              f.write(f"APP_BUNDLE_ID={bundle_id}\n")
+              f.write(f"APP_VERSION={version}\n")
+          print(f"Готов IPA: {ipa_path} ({size} байт)")
+          print(f"Bundle ID: {bundle_id}")
+          print(f"Версия: {version}")
+          PY
+
+      - name: Сохранить IPA на случай ошибки публикации
+        uses: actions/upload-artifact@v4
+        with:
+          name: todoo-marii-ios-unsigned
+          path: |
+            dist/todoo-marii-unsigned.ipa
+            dist/source.json
+          retention-days: 30
+
+      - name: Опубликовать новую версию в GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "${RELEASE_TAG}" \
+            "dist/todoo-marii-unsigned.ipa" \
+            "dist/source.json" \
+            --title "To-doo Марии iOS ${APP_VERSION} (сборка ${GITHUB_RUN_NUMBER})" \
+            --notes "Неподписанный IPA. Импортируйте в Feather и подпишите своим сертификатом (.p12 + .mobileprovision) на iPhone." \
+            --latest
+
+      - name: Обновить ссылку каталога для Feather
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp dist/source.json source.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Обновить каталог Feather для ${RELEASE_TAG}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
