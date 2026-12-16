@@ -4,6 +4,7 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/task.dart';
+import 'app_settings.dart';
 
 class NotificationService {
   NotificationService._();
@@ -109,8 +110,8 @@ class NotificationService {
         task.title,
         _notificationBody(task),
         tz.TZDateTime.from(scheduled, tz.local),
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
+        NotificationDetails(
+          android: const AndroidNotificationDetails(
             'tasks',
             'Задачи',
             channelDescription: 'Напоминания о запланированных задачах',
@@ -121,8 +122,9 @@ class NotificationService {
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
+            sound: AppSettings.instance.notificationSound(NotificationKind.task),
           ),
-          macOS: DarwinNotificationDetails(
+          macOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
@@ -143,15 +145,16 @@ class NotificationService {
     await initialize();
     if (!_initialized || !when.isAfter(DateTime.now())) return;
     await requestPermissions();
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
+    final details = NotificationDetails(
+      android: const AndroidNotificationDetails(
         'task_timers', 'Таймеры задач',
         channelDescription: 'Звуковой сигнал окончания запланированного времени',
         importance: Importance.max, priority: Priority.max,
         playSound: true, enableVibration: true,
       ),
-      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
-      macOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true,
+        sound: AppSettings.instance.notificationSound(NotificationKind.timer)),
+      macOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
     );
     try {
       await _plugin.zonedSchedule(
@@ -171,6 +174,23 @@ class NotificationService {
         );
       } catch (_) {}
     }
+  }
+
+  /// Explicitly requested test, delivered by iOS even on the locked screen.
+  Future<void> testSound(NotificationKind kind) async {
+    await initialize();
+    if (!_initialized || !await requestPermissions()) {
+      throw StateError('Разреши уведомления и звуки для приложения в настройках iPhone.');
+    }
+    await _plugin.zonedSchedule(
+      2147483001, "Let's DO", 'Проверка выбранного звука',
+      tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5)),
+      NotificationDetails(iOS: DarwinNotificationDetails(
+        presentAlert: true, presentSound: true,
+        sound: AppSettings.instance.notificationSound(kind))),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: 'sound_test',
+    );
   }
 
   Future<void> cancelTimerAlert() async {

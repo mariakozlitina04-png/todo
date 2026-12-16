@@ -8,6 +8,7 @@ import '../data/app_database.dart';
 import '../models/productivity.dart';
 import '../models/task.dart';
 import '../services/notification_service.dart';
+import '../services/app_settings.dart';
 import '../services/task_timer_service.dart';
 
 /// The clock is based on persisted wall time, so it survives app suspension.
@@ -69,8 +70,11 @@ class _TaskTimerScreenState extends State<TaskTimerScreen>
     _asking = true;
     Future<void>(() async {
       try {
-        await SystemSound.play(SystemSoundType.alert);
-        await HapticFeedback.mediumImpact();
+        // iOS uses the scheduled notification sound, including in the foreground.
+        if (!AppSettings.instance.isIOS) {
+          await SystemSound.play(SystemSoundType.alert);
+          await HapticFeedback.mediumImpact();
+        }
         if (!mounted) return;
         final action = await showDialog<String>(
           context: context,

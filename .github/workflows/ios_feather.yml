@@ -24,6 +24,9 @@ jobs:
       - name: Установить зависимости
         run: flutter pub get
 
+      - name: Проверить Flutter-тесты
+        run: flutter test
+
       - name: Собрать iOS без сертификата
         run: flutter build ios --release --no-codesign
 
@@ -53,6 +56,11 @@ jobs:
               info = plistlib.load(f)
 
           bundle_id = info["CFBundleIdentifier"]
+          assert bundle_id == "com.example.todooMarii", "Изменился Bundle ID"
+          alternates = info.get("CFBundleIcons", {}).get("CFBundleAlternateIcons", {})
+          assert {"AppIconButterflyLight", "AppIconButterflyDark"} <= alternates.keys(), "Альтернативные иконки не включены"
+          for name in ("letsdo_drop.wav", "letsdo_bell.wav", "letsdo_timer.wav"):
+              assert (info_path.parent / name).is_file(), f"В IPA нет {name}"
           version = info["CFBundleShortVersionString"]
           ipa_path = root / "dist/todoo-marii-unsigned.ipa"
           size = ipa_path.stat().st_size
@@ -75,7 +83,7 @@ jobs:
           )
 
           app = {
-              "name": "To-doo Марии",
+              "name": "Let's DO",
               "bundleIdentifier": bundle_id,
               "developerName": "Личное приложение",
               "iconURL": icon,

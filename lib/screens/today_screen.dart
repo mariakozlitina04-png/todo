@@ -9,7 +9,7 @@ import '../services/recurrence_service.dart';
 import '../services/task_timer_service.dart';
 import 'task_timer_screen.dart';
 import 'archive_screen.dart';
-import 'backup_screen.dart';
+import 'settings_screen.dart';
 import 'calendar_screen.dart';
 import 'completed_screen.dart';
 import 'my_week_screen.dart';
@@ -126,9 +126,9 @@ class _TodayScreenState extends State<TodayScreen>
     await _loadTasks();
   }
 
-  Future<void> _openBackup() async {
+  Future<void> _openSettings() async {
     await Navigator.push(context,
-        MaterialPageRoute(builder: (_) => const BackupScreen()));
+        MaterialPageRoute(builder: (_) => const SettingsScreen()));
     await _loadTasks();
   }
 
@@ -344,47 +344,59 @@ class _TodayScreenState extends State<TodayScreen>
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    IconButton(
-                      onPressed: _openCalendar,
-                      tooltip: 'Календарь',
-                      icon: const Icon(Icons.calendar_month_outlined),
+                    Expanded(
+                      child: IconButton(
+                          onPressed: _openCalendar,
+                          tooltip: 'Календарь',
+                          icon: const Icon(Icons.calendar_month_outlined),
+                      ),
                     ),
-                    PopupMenuButton<_SmartPlanningAction>(
-                      tooltip: 'Умное планирование',
-                      icon: const Icon(Icons.auto_awesome_outlined),
-                      onSelected: _openSmartPlanning,
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(
-                          value: _SmartPlanningAction.week,
-                          child: Text('Моя неделя'),
-                        ),
-                        PopupMenuItem(
-                          value: _SmartPlanningAction.calendar,
-                          child: Text('Предположительный календарь'),
-                        ),
-                      ],
+                    Expanded(
+                      child: PopupMenuButton<_SmartPlanningAction>(
+                          tooltip: 'Умное планирование',
+                          icon: const Icon(Icons.auto_awesome_outlined),
+                          onSelected: _openSmartPlanning,
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: _SmartPlanningAction.week,
+                              child: Text('Моя неделя'),
+                            ),
+                            PopupMenuItem(
+                              value: _SmartPlanningAction.calendar,
+                              child: Text('Предположительный календарь'),
+                            ),
+                          ],
+                      ),
                     ),
-                    IconButton(
-                      onPressed: _openProductivityDiary,
-                      tooltip: 'Дневник продуктивности',
-                      icon: const Icon(Icons.menu_book_outlined),
+                    Expanded(
+                      child: IconButton(
+                          onPressed: _openProductivityDiary,
+                          tooltip: 'Дневник продуктивности',
+                          icon: const Icon(Icons.menu_book_outlined),
+                      ),
                     ),
-                    IconButton(
-                      onPressed: _openProductivityAnalytics,
-                      tooltip: 'Продуктивность',
-                      icon: const Icon(Icons.donut_large_outlined),
+                    Expanded(
+                      child: IconButton(
+                          onPressed: _openProductivityAnalytics,
+                          tooltip: 'Продуктивность',
+                          icon: const Icon(Icons.donut_large_outlined),
+                      ),
                     ),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: _openBackup,
-                      tooltip: 'Резервные копии',
-                      icon: const Icon(Icons.cloud_upload_outlined),
+                    Expanded(
+                      child: IconButton(
+                          onPressed: _openArchive,
+                          tooltip: 'Архив',
+                          icon: const Icon(Icons.inventory_2_outlined),
+                      ),
                     ),
-                    IconButton(
-                      onPressed: _openArchive,
-                      tooltip: 'Архив',
-                      icon: const Icon(Icons.inventory_2_outlined),
+                    Expanded(
+                      child: IconButton(
+                          onPressed: _openSettings,
+                          tooltip: 'Настройки',
+                          icon: const Icon(Icons.settings_outlined),
+                      ),
                     ),
                   ],
                 ),
