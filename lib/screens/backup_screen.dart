@@ -26,17 +26,28 @@ class _BackupScreenState extends State<BackupScreen> {
     if (mounted) setState(() => _local = files);
   }
 
-  Future<void> _share() async {
+  Future<void> _share(BuildContext buttonContext) async {
     setState(() => _busy = true);
     try {
       final bytes = await _service.exportBytes();
       final now = DateTime.now();
       final name = 'todoo_marii_${now.year}-${now.month.toString().padLeft(2, '0')}'
           '-${now.day.toString().padLeft(2, '0')}.json';
+      if (!mounted || !buttonContext.mounted) return;
+      // iOS 26 can require a non-empty popover anchor even on iPhones.
+      // Calculate it after the asynchronous export, in logical screen points.
+      final box = buttonContext.findRenderObject();
+      final screen = Offset.zero & MediaQuery.sizeOf(buttonContext);
+      var origin = const Rect.fromLTWH(0, 0, 1, 1);
+      if (box is RenderBox && box.attached && box.hasSize) {
+        final rect = (box.localToGlobal(Offset.zero) & box.size).intersect(screen);
+        if (rect.isFinite && !rect.isEmpty) origin = rect;
+      }
       await Share.shareXFiles([
         XFile.fromData(bytes, mimeType: 'application/json'),
       ], fileNameOverrides: [name],
-      text: 'Резервная копия To-doo Марии');
+      text: 'Резервная копия To-doo Марии',
+      sharePositionOrigin: origin);
     } catch (e) {
       _message('Не удалось создать копию: $e');
     } finally { if (mounted) setState(() => _busy = false); }
@@ -106,10 +117,10 @@ class _BackupScreenState extends State<BackupScreen> {
         'время таймеров. Сохрани файл вне телефона — например на '
         'компьютере или в облачном хранилище.'),
       const SizedBox(height: 22),
-      FilledButton.icon(
-        onPressed: _busy ? null : _share,
+      Builder(builder: (buttonContext) => FilledButton.icon(
+        onPressed: _busy ? null : () => _share(buttonContext),
         icon: const Icon(Icons.ios_share),
-        label: const Text('Создать и сохранить копию')),
+        label: const Text('Создать и сохранить копию'))),
       const SizedBox(height: 12),
       OutlinedButton.icon(
         onPressed: _busy ? null : _pickBackup,

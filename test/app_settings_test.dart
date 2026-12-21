@@ -59,6 +59,39 @@ void main() {
     }
   });
 
+  test('Confirmed icon is not overwritten by an immediate stale native read', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final native = state();
+    var reads = 0;
+    var reject = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'get':
+          reads++;
+          return native;
+        case 'setIcon':
+          if (reject) throw PlatformException(code: 'ICON');
+          return (call.arguments as Map)['id'];
+        default: throw MissingPluginException();
+      }
+    });
+    try {
+      await settings.load();
+      await settings.setIcon('AppIconButterflyLight');
+      expect(reads, 1);
+      expect(settings.icon, 'AppIconButterflyLight');
+      reject = true;
+      await expectLater(settings.setIcon('default'), throwsA(isA<PlatformException>()));
+      expect(settings.icon, 'AppIconButterflyLight');
+      native['icon'] = 'AppIconButterflyLight';
+      await settings.load();
+      expect(settings.icon, 'AppIconButterflyLight');
+    } finally {
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   test('Non-iOS uses the platform notification sound without native calls', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {

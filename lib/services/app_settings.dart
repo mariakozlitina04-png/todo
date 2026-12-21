@@ -19,7 +19,7 @@ class AppSettings {
 
   bool get isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   String icon = 'default';
-  String version = '1.4.0';
+  String version = '1.4.1';
   bool supportsIcons = false;
   String _taskSound = defaultTaskSound;
   String _timerSound = defaultTimerSound;
@@ -68,8 +68,10 @@ class AppSettings {
   }
 
   Future<void> setIcon(String id) async {
-    await _channel.invokeMethod<String>('setIcon', {'id': id});
-    await load();
+    final selected = await _channel.invokeMethod<String>('setIcon', {'id': id});
+    if (selected != id) throw StateError('iOS не подтвердила смену иконки.');
+    // Do not immediately overwrite the confirmed choice with a stale iOS read.
+    icon = selected!;
   }
 
   Future<void> setSound(NotificationKind kind, String id) async {

@@ -9,6 +9,7 @@ import AudioToolbox
   private var settingsChannel: FlutterMethodChannel?
   private var previewPlayer: AVAudioPlayer?
   private let defaults = UserDefaults.standard
+  private let iconPreferenceKey = "letsdo.confirmedIcon"
   private let builtInSounds: [[String: String]] = [
     ["id": "system", "name": "Системный"],
     ["id": "letsdo_drop.wav", "name": "Капля"],
@@ -73,14 +74,27 @@ import AudioToolbox
     return value == "system" || soundURL(value) != nil ? value : fallback
   }
 
+  private func confirmedIcon() -> String {
+    // UIKit can report a stale/nil icon name after a successful change.
+    // Keep the last successfully confirmed choice; for existing installs with
+    // no saved choice, read the current icon from UIKit.
+    if let saved = defaults.string(forKey: iconPreferenceKey),
+      ["default", "AppIconButterflyLight", "AppIconButterflyDark"].contains(saved) {
+      return saved
+    }
+    let current = UIApplication.shared.alternateIconName ?? "default"
+    return ["default", "AppIconButterflyLight", "AppIconButterflyDark"].contains(current)
+      ? current : "default"
+  }
+
   private func settings() -> [String: Any] {
     [
       "task": selection("task", fallback: "letsdo_drop.wav"),
       "timer": selection("timer", fallback: "letsdo_timer.wav"),
       "sounds": sounds(),
-      "icon": UIApplication.shared.alternateIconName ?? "default",
+      "icon": confirmedIcon(),
       "supportsIcons": UIApplication.shared.supportsAlternateIcons,
-      "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.0"
+      "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.1"
     ]
   }
 
@@ -147,15 +161,12 @@ import AudioToolbox
           throw invalid("Смена иконок недоступна на этом устройстве.")
         }
         let name: String? = id == "default" ? nil : id
-        if UIApplication.shared.alternateIconName == name {
-          result(id)
-          return
-        }
         UIApplication.shared.setAlternateIconName(name) { error in
           DispatchQueue.main.async {
             if let error = error {
               result(FlutterError(code: "ICON", message: error.localizedDescription, details: nil))
             } else {
+              self.defaults.set(id, forKey: self.iconPreferenceKey)
               result(id)
             }
           }

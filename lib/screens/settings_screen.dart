@@ -108,7 +108,7 @@ class _IconScreenState extends State<_IconScreen> {
   ];
 
   Future<void> _choose(String id) async {
-    if (_busy || id == _settings.icon) return;
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await _settings.setIcon(id);
